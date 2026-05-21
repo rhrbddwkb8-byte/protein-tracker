@@ -334,6 +334,28 @@
       margin-top: 7px;
     }
 
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      width: 8px;
+      height: 14px;
+      opacity: 0.95;
+      z-index: 9999;
+      pointer-events: none;
+      animation: confettiFall 1.8s linear forwards;
+    }
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  100% {
+    transform: translateY(110vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
     @media (min-width: 760px) {
       .app {
         max-width: 760px;
@@ -590,6 +612,7 @@
       };
 
       var plate = [];
+      var greenCelebrated = false;
       var quantities = { egg: 0, 
                          balkan: 0,
                          taco: 0, 
@@ -645,6 +668,25 @@
         renderPlate();
       }
 
+      function launchConfetti() {
+  var colors = ["#f7c6cf", "#f7c8a8", "#f1d887", "#9ccba8", "#6fbd7a"];
+
+  for (var i = 0; i < 45; i++) {
+    var piece = document.createElement("div");
+    piece.className = "confetti-piece";
+    piece.style.left = Math.random() * 100 + "vw";
+    piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.animationDelay = Math.random() * 0.35 + "s";
+    piece.style.transform = "rotate(" + (Math.random() * 360) + "deg)";
+
+    document.body.appendChild(piece);
+
+    setTimeout(function () {
+      piece.remove();
+    }, 2200);
+  }
+}
+
       function renderPlate() {
         var total = totalProtein();
         getEl("totalProtein").textContent = total;
@@ -654,11 +696,18 @@
 
         if (total >= MIN_TARGET) {
   getEl("progressBar").style.background = "var(--green)";
+
+	if (!greenCelebrated) {
+	 launchConfetti();
+	 greenCelebrated = true;
+	}
+
   getEl("remainingText").textContent = total > MAX_TARGET ? "over 100g — done" : "green zone reached";
   getEl("statusText").textContent = total > MAX_TARGET
     ? "You’re over 100g. Protein box checked."
     : "You reached your 80–100g target range.";
 } else {
+  greenCelebrated = false;
 
   if (total < 40) {
     getEl("progressBar").style.background = "var(--pink)";
