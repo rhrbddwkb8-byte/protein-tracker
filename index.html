@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Protein Tracker</title>
+  <style>
+    :root {
+      --bg: #fffaf7;
+      --card: #ffffff;
+      --text: #302824;
+      --muted: #766b65;
+      --border: #eadbd3;
+      --shadow: 0 4px 18px rgba(77, 54, 42, 0.12);
+      --pink: #f7c6cf;
+      --peach: #f7c8a8;
+      --gold: #f1d887;
+      --green: #6fbd7a;
+      --button: #5d4037;
+      --buttonText: #ffffff;
+      --danger: #b85c5c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .plate {
+      flex: 0 0 43vh;
+      padding: 14px;
+      background: linear-gradient(180deg, #fff7f2, #fffdfb);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      z-index: 2;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .plate-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 10px;
+    }
+
+    h1 { font-size: 1.35rem; margin: 0; }
+
+    .target {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .total-box {
+      text-align: right;
+      min-width: 88px;
+    }
+
+    .total {
+      font-size: 1.8rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .remaining {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .bar-wrap {
+      width: 100%;
+      height: 18px;
+      background: #f0e5df;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #e3d0c8;
+    }
+
+    .bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--pink), var(--peach), var(--gold), var(--green));
+      border-radius: 999px;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .status {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #4c3d35;
+    }
+
+    .plate-items {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.92rem;
+      padding: 12px;
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      background: rgba(255,255,255,0.6);
+    }
+
+    .plate-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .plate-item-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .plate-item-detail {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .remove-btn {
+      border: none;
+      background: #f5e7e3;
+      color: var(--danger);
+      border-radius: 999px;
+      font-weight: 800;
+      padding: 5px 9px;
+      cursor: pointer;
+    }
+
+    .plate-actions { display: flex; gap: 8px; }
+
+    .secondary-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 9px 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .library {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .category {
+      background: rgba(255,255,255,0.72);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: 0 2px 10px rgba(77, 54, 42, 0.05);
+    }
+
+    .category h2 {
+      margin: 0 0 9px;
+      font-size: 1rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .food-card, .builder-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--card);
+      padding: 10px;
+    }
+
+    .food-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      color: inherit;
+    }
+
+    .food-left {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .emoji {
+      font-size: 1.35rem;
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      background: #fff4ed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .food-name {
+      font-weight: 750;
+      font-size: 0.92rem;
+    }
+
+    .food-sub {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 1px;
+    }
+
+    .protein-pill {
+      background: #eef7ee;
+      color: #32613b;
+      font-weight: 800;
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .builder-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 0;
+      border-top: 1px solid #f2e8e3;
+    }
+
+    .row:first-of-type { border-top: none; }
+
+    label { font-size: 0.9rem; }
+
+    input[type="checkbox"] {
+      transform: scale(1.15);
+      accent-color: var(--green);
+    }
+
+    select {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px;
+      background: white;
+      font: inherit;
+    }
+
+    .qty {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .qty button {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .qty span {
+      min-width: 24px;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .add-builder {
+      width: 100%;
+      border: none;
+      background: var(--button);
+      color: var(--buttonText);
+      border-radius: 999px;
+      padding: 10px 12px;
+      font-weight: 800;
+      margin-top: 9px;
+      cursor: pointer;
+    }
+
+    .add-builder:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.35;
+      margin-top: 7px;
+    }
+
+    @media (min-width: 760px) {
+      .app {
+        max-width: 760px;
+        margin: 0 auto;
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+      }
+      .grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <section class="plate">
+      <div class="plate-header">
+        <div>
+          <h1>Today’s Plate</h1>
+          <div class="target">Target range: 80–100g protein</div>
+        </div>
+        <div class="total-box">
+          <div class="total"><span id="totalProtein">0</span>g</div>
+          <div class="remaining" id="remainingText">80g until green</div>
+        </div>
+      </div>
+
+      <div class="bar-wrap"><div class="bar" id="progressBar"></div></div>
+      <div class="status" id="statusText">Start building your day.</div>
+      <div class="plate-items" id="plateItems"><div class="empty">Tap foods below to add them here.</div></div>
+
+      <div class="plate-actions">
+        <button class="secondary-btn" id="clearBtn" type="button">Clear Today</button>
+        <button class="secondary-btn" id="newDayBtn" type="button">Start New Day</button>
+      </div>
+    </section>
+
+    <section class="library">
+      <section class="category">
+        <h2>Protein Drinks</h2>
+        <div class="grid" id="drinksGrid"></div>
+      </section>
+
+      <section class="category">
+        <h2>Builders</h2>
+
+        <div class="builder-card">
+          <div class="builder-title"><strong>🥚 Egg Builder</strong><span class="protein-pill" id="eggTotal">0g</span></div>
+          <div class="row">
+            <label>Eggs, 6g each</label>
+            <div class="qty">
+              <button type="button" class="qty-btn" data-qty="egg" data-change="-1">−</button>
+              <span id="eggQty">0</span>
+              <button type="button" class="qty-btn" data-qty="egg" data-change="1">+</button>
+            </div>
+          </div>
+          <div class="row"><label for="eggCheddar">Cheddar, +4g</label><input type="checkbox" id="eggCheddar"></div>
+          <div class="row"><label for="eggRamen">Chicken ramen, +8g</label><input type="checkbox" id="eggRamen"></div>
+          <div class="note">Toast is ignored for now because white bread adds only a small amount.</div>
+          <button class="add-builder" id="addEggs" type="button" disabled>Add Egg Builder</button>
+        </div>
+
+        <div class="builder-card">
+          <div class="builder-title"><strong>🧀 Charcuterie Builder</strong><span class="protein-pill" id="charcuterieTotal">0g</span></div>
+          <div class="row"><label for="babybel">Babybel, 4g</label><input type="checkbox" id="babybel"></div>
+          <div class="row"><label for="meatStick">Archer meat stick, 4g</label><input type="checkbox" id="meatStick"></div>
+          <div class="row"><label for="nuts">Nuts / pepitas / dried fruit, 7g</label><input type="checkbox" id="nuts"></div>
+          <div class="note">Mandarin is ignored for protein.</div>
+          <button class="add-builder" id="addCharcuterie" type="button" disabled>Add Charcuterie</button>
+        </div>
+
+        <div class="builder-card">
+          <div class="builder-title"><strong>🥤 Packed Smoothie Builder</strong><span class="protein-pill" id="smoothieTotal">0g</span></div>
+          <div class="row"><label for="hemp">Trader Joe’s hemp protein scoop, ~6g</label><input type="checkbox" id="hemp"></div>
+          <div class="row"><label for="pb">Peanut butter, 4g</label><input type="checkbox" id="pb"></div>
+          <div class="row"><label for="beans">Kidney beans, 4g</label><input type="checkbox" id="beans"></div>
+          <div class="row"><label for="oats">Oats, 3g</label><input type="checkbox" id="oats"></div>
+          <div class="note">Fruit, spinach, celery juice, and orange juice are ignored for protein.</div>
+          <button class="add-builder" id="addSmoothie" type="button" disabled>Add Smoothie</button>
+        </div>
+      </section>
+
+      <section class="category">
+        <h2>Meals</h2>
+        <div class="grid" id="mealsGrid"></div>
+      </section>
+
+      <section class="category">
+        <h2>Quantity Meals</h2>
+
+        <div class="builder-card">
+          <div class="builder-title"><strong>🍳 Balkan Breakfast</strong><span class="protein-pill" id="balkanTotal">0g</span></div>
+          <div class="row">
+            <label>Egg quantity</label>
+            <div class="qty">
+              <button type="button" class="qty-btn" data-qty="balkan" data-change="-1">−</button>
+              <span id="balkanQty">0</span>
+              <button type="button" class="qty-btn" data-qty="balkan" data-change="1">+</button>
+            </div>
+          </div>
+          <div class="note">Estimate: base breakfast is 27g. Each egg adds 6g.</div>
+          <button class="add-builder" id="addBalkan" type="button" disabled>Add Balkan Breakfast</button>
+        </div>
+
+        <div class="builder-card">
+          <div class="builder-title"><strong>🌮 Tacos</strong><span class="protein-pill" id="tacoTotal">0g</span></div>
+          <div class="row">
+            <label>California Taco Shop tacos, ~12g each</label>
+            <div class="qty">
+              <button type="button" class="qty-btn" data-qty="taco" data-change="-1">−</button>
+              <span id="tacoQty">0</span>
+              <button type="button" class="qty-btn" data-qty="taco" data-change="1">+</button>
+            </div>
+          </div>
+          <button class="add-builder" id="addTacos" type="button" disabled>Add Tacos</button>
+        </div>
+
+        <div class="builder-card">
+          <div class="builder-title"><strong>🍕 Pizza</strong><span class="protein-pill" id="pizzaTotal">0g</span></div>
+          <div class="row">
+            <label>Pizza slice, ~11g each</label>
+            <div class="qty">
+              <button type="button" class="qty-btn" data-qty="pizza" data-change="-1">−</button>
+              <span id="pizzaQty">0</span>
+              <button type="button" class="qty-btn" data-qty="pizza" data-change="1">+</button>
+            </div>
+          </div>
+          <button class="add-builder" id="addPizza" type="button" disabled>Add Pizza</button>
+        </div>
+
+        <div class="builder-card">
+          <div class="builder-title"><strong>🍗 Nuggies</strong><span class="protein-pill" id="nuggiesTotal">0g</span></div>
+          <div class="row">
+            <label>Nuggies, ~2.5g each</label>
+            <div class="qty">
+              <button type="button" class="qty-btn" data-qty="nuggies" data-change="-1">−</button>
+              <span id="nuggiesQty">0</span>
+              <button type="button" class="qty-btn" data-qty="nuggies" data-change="1">+</button>
+            </div>
+          </div>
+          <button class="add-builder" id="addNuggies" type="button" disabled>Add Nuggies</button>
+        </div>
+
+        <div class="builder-card">
+          <div class="builder-title"><strong>🥩 Steak Parmesan Pasta</strong><span class="protein-pill" id="steakTotal">0g</span></div>
+          <div class="row">
+            <label for="steakPortion">Portion</label>
+            <select id="steakPortion">
+              <option value="0">Choose one</option>
+              <option value="55">Third batch — 55g</option>
+              <option value="80">Half batch — 80g</option>
+              <option value="160">Whole batch — 160g</option>
+            </select>
+          </div>
+          <button class="add-builder" id="addSteak" type="button" disabled>Add Steak Pasta</button>
+        </div>
+
+<div class="builder-card">
+          <div class="builder-title"><strong>🧇 Waffles</strong><span class="protein-pill" id="waffleTotal">0g</span></div>
+          <div class="row">
+            <label>Waffles, 2g each</label>
+            <div class="qty">
+              <button type="button" class="qty-btn" data-qty="waffle" data-change="-1">−</button>
+              <span id="waffleQty">0</span>
+              <button type="button" class="qty-btn" data-qty="waffle" data-change="1">+</button>
+            </div>
+          </div>
+          <button class="add-builder" id="addWaffles" type="button" disabled>Add Waffles</button>
+        </div>
+
+<div class="builder-card">
+          <div class="builder-title"><strong>🥞 Pancakes</strong><span class="protein-pill" id="pancakeTotal">0g</span></div>
+          <div class="row">
+            <label>Pancakes, 3g each</label>
+            <div class="qty">
+              <button type="button" class="qty-btn" data-qty="pancake" data-change="-1">−</button>
+              <span id="pancakeQty">0</span>
+              <button type="button" class="qty-btn" data-qty="pancake" data-change="1">+</button>
+            </div>
+          </div>
+          <button class="add-builder" id="addPancakes" type="button" disabled>Add Pancakes</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    window.addEventListener("DOMContentLoaded", function () {
+      var MIN_TARGET = 80;
+      var MAX_TARGET = 100;
+      var STORAGE_KEY = "proteinTrackerTodayV3";
+
+      var foods = {
+        drinks: [
+  {
+    name: "Carnation Breakfast Essentials",
+    protein: 20,
+    emoji: "🥛",
+    note: "+ 1.25 cups 2% milk"
+  },
+
+  {
+    name: "Soylent Complete Protein Bottle",
+    protein: 30,
+    emoji: "🥤"
+  },
+
+  {
+    name: "Soylent Complete Powder",
+    protein: 28,
+    emoji: "🥛",
+    note: "+ 1 cup 2% milk"
+  },
+
+  {
+    name: "Soylent Original Powder",
+    protein: 23,
+    emoji: "🥛",
+    note: "+ 1 cup 2% milk"
+  }
+],
+
+        meals: [
+          { name: "PB&J", protein: 19, emoji: "🥜", note: "estimate range: 16–22g" },
+          { name: "Grilled cheese", protein: 16, emoji: "🥪", note: "2 sharp cheddar slices" },
+          { name: "Ham & cheese melt", protein: 18, emoji: "🥪", note: "ham, cheddar, mayo/mustard" },
+          { name: "Pita + labneh", protein: 14, emoji: "🫓", note: "estimate range: 12–16g" },
+          { name: "Tuna crackers", protein: 12, emoji: "🐟", note: "estimate range: 10–14g" },
+          { name: "Tuna packet", protein: 16, emoji: "🐟", note: "ranch or garlic/herb packet" },
+          { name: "Velveeta mac & cheese", protein: 40, emoji: "🧀", note: "whole box" },
+          { name: "Chef Boyardee spaghetti & meatballs", protein: 14, emoji: "🥫" },
+          { name: "Chef Boyardee beef ravioli", protein: 9, emoji: "🥫" },
+          { name: "Garlic butter spaghetti", protein: 12, emoji: "🍝", note: "serving-ish estimate" },
+          { name: "Cheesy mashed potatoes", protein: 8, emoji: "🥔", note: "rough estimate" },
+          { name: "Carrot soup", protein: 4, emoji: "🥕", note: "rough estimate" },
+          { name: "Chicken broth", protein: 2, emoji: "🍲", note: "rough estimate" },
+          { name: "Crackers + Laughing Cow cheese", protein: 5, emoji: "🧀", note: "rough estimate" },
+          { name: "Tortillas + warm cheesy spinach dip", protein: 13, emoji: "🌯", note: "rough estimate" },
+          { name: "Nachos + cheese", protein: 15, emoji: "🧀", note: "rough estimate" },
+          { name: "Nachos + meat + cheese", protein: 25, emoji: "🧀", note: "rough estimate" },
+          { name: "Quesadilla + sour cream", protein: 21, emoji: "🌮", note: "large tortilla + cheese" },
+          { name: "Sandwichitos de mezcla", protein: 18, emoji: "🥪", note: "¼ cup spread + bread" },
+          { name: "Five Guys Burger", protein: 28, emoji: "🍔", note: "rough estimate" },
+          { name: "Hot dog", protein: 6, emoji: "🌭" },
+          { name: "Paneer/tofu tikka masala", protein: 25, emoji: "🍛", note: "restaurant estimate" },
+          { name: "Granola", protein: 13, emoji: "🥣", note: "⅔ cup serving" },
+          { name: "Oatmeal", protein: 6, emoji: "🥣", note: "plain serving estimate" },
+          { name: "Cream of Wheat", protein: 5, emoji: "🥣", note: "plain serving estimate" },
+          { name: "Blueberry ricotta English muffin", protein: 13, emoji: "🫐", note: "estimate range: 12–14g" },
+          { name: "Banana + cookie butter toast", protein: 7, emoji: "🍌", note: "estimate range: 6–8g" },
+          { name: "Easter cheese slice", protein: 10, emoji: "🧀", note: "estimate range: 8–12g" },
+          { name: "Kielbasa", protein: 12, emoji: "🌭", note: "4-inch piece estimate" },
+          { name: "Dumplings", protein: 13, emoji: "🥟" }
+        ]
+      };
+
+      var plate = [];
+      var quantities = { egg: 0, 
+                         balkan: 0,
+                         taco: 0, 
+                         pizza: 0, 
+                         nuggies: 0,
+                         waffle: 0,
+                         pancake: 0 
+                        };
+
+      function todayKey() {
+        var now = new Date();
+        return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+      }
+
+      function makeId() {
+        return "item-" + Date.now() + "-" + Math.floor(Math.random() * 1000000);
+      }
+
+      function getEl(id) { return document.getElementById(id); }
+
+      function save() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: todayKey(), plate: plate }));
+      }
+
+      function load() {
+        var saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return;
+        try {
+          var data = JSON.parse(saved);
+          if (data.date === todayKey() && Array.isArray(data.plate)) {
+            plate = data.plate;
+          }
+        } catch (e) {
+          plate = [];
+        }
+      }
+
+      function totalProtein() {
+        return plate.reduce(function (sum, item) { return sum + Number(item.protein); }, 0);
+      }
+
+      function addToPlate(name, protein, detail, emoji) {
+        protein = Math.round(Number(protein));
+        if (!protein || protein <= 0) return;
+        plate.push({ id: makeId(), name: name, protein: protein, detail: detail || "", emoji: emoji || "🍽️" });
+        save();
+        renderPlate();
+      }
+
+      function removeFromPlate(id) {
+        plate = plate.filter(function (item) { return item.id !== id; });
+        save();
+        renderPlate();
+      }
+
+      function renderPlate() {
+        var total = totalProtein();
+        getEl("totalProtein").textContent = total;
+
+        var progressPercent = Math.min((total / MAX_TARGET) * 100, 100);
+        getEl("progressBar").style.width = progressPercent + "%";
+
+        if (total >= MIN_TARGET) {
+  getEl("progressBar").style.background = "var(--green)";
+  getEl("remainingText").textContent = total > MAX_TARGET ? "over 100g — done" : "green zone reached";
+  getEl("statusText").textContent = total > MAX_TARGET
+    ? "You’re over 100g. Protein box checked."
+    : "You reached your 80–100g target range.";
+} else {
+
+  if (total < 40) {
+    getEl("progressBar").style.background = "var(--pink)";
+    getEl("statusText").textContent = "Still in the early zone.";
+
+  } else if (total < 60) {
+    getEl("progressBar").style.background = "var(--peach)";
+    getEl("statusText").textContent = "You’re building momentum.";
+
+  } else {
+    getEl("progressBar").style.background = "var(--gold)";
+    getEl("statusText").textContent = "Close to the green zone.";
+  }
+
+  getEl("remainingText").textContent =
+    (MIN_TARGET - total) + "g until green";
+}
+
+        var list = getEl("plateItems");
+        list.innerHTML = "";
+
+        if (plate.length === 0) {
+          list.innerHTML = '<div class="empty">Tap foods below to add them here.</div>';
+          return;
+        }
+
+        plate.slice().reverse().forEach(function (item) {
+          var div = document.createElement("div");
+          div.className = "plate-item";
+
+          var main = document.createElement("div");
+          main.innerHTML = '<div class="plate-item-name">' + item.emoji + ' ' + item.name + '</div>' +
+            '<div class="plate-item-detail">' + (item.detail ? item.detail + " · " : "") + item.protein + 'g protein</div>';
+
+          var btn = document.createElement("button");
+          btn.className = "remove-btn";
+          btn.type = "button";
+          btn.textContent = "×";
+          btn.addEventListener("click", function () { removeFromPlate(item.id); });
+
+          div.appendChild(main);
+          div.appendChild(btn);
+          list.appendChild(div);
+        });
+      }
+
+      function makeFoodCard(food) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "food-card";
+        btn.innerHTML =
+          '<div class="food-left">' +
+            '<div class="emoji">' + (food.emoji || "🍽️") + '</div>' +
+            '<div><div class="food-name">' + food.name + '</div>' +
+            (food.note ? '<div class="food-sub">' + food.note + '</div>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="protein-pill">' + food.protein + 'g</div>';
+        btn.addEventListener("click", function () {
+          addToPlate(food.name, food.protein, food.note || "", food.emoji || "🍽️");
+        });
+        return btn;
+      }
+
+      function renderFoodLibrary() {
+        foods.drinks.forEach(function (food) { getEl("drinksGrid").appendChild(makeFoodCard(food)); });
+        foods.meals.forEach(function (food) { getEl("mealsGrid").appendChild(makeFoodCard(food)); });
+      }
+
+      function eggProtein() {
+        var total = quantities.egg * 6;
+        if (getEl("eggCheddar").checked) total += 4;
+        if (getEl("eggRamen").checked) total += 8;
+        return total;
+      }
+
+      function charcuterieProtein() {
+        var total = 0;
+        if (getEl("babybel").checked) total += 4;
+        if (getEl("meatStick").checked) total += 4;
+        if (getEl("nuts").checked) total += 7;
+        return total;
+      }
+
+      function smoothieProtein() {
+        var total = 0;
+        if (getEl("hemp").checked) total += 6;
+        if (getEl("pb").checked) total += 4;
+        if (getEl("beans").checked) total += 4;
+        if (getEl("oats").checked) total += 3;
+        return total;
+      }
+
+      function balkanProtein() {
+        if (quantities.balkan === 0) return 0;
+        return 27 + (quantities.balkan * 6);
+      }
+
+      function renderBuilders() {
+        getEl("eggQty").textContent = quantities.egg;
+        getEl("balkanQty").textContent = quantities.balkan;
+        getEl("tacoQty").textContent = quantities.taco;
+        getEl("pizzaQty").textContent = quantities.pizza;
+        getEl("nuggiesQty").textContent = quantities.nuggies;
+        getEl("waffleQty").textContent = quantities.waffle;
+        getEl("pancakeQty").textContent = quantities.pancake;
+
+        var steak = Number(getEl("steakPortion").value);
+        var nuggies = Math.round(quantities.nuggies * 2.5);
+
+        getEl("eggTotal").textContent = eggProtein() + "g";
+        getEl("charcuterieTotal").textContent = charcuterieProtein() + "g";
+        getEl("smoothieTotal").textContent = smoothieProtein() + "g";
+        getEl("balkanTotal").textContent = balkanProtein() + "g";
+        getEl("tacoTotal").textContent = (quantities.taco * 12) + "g";
+        getEl("pizzaTotal").textContent = (quantities.pizza * 11) + "g";
+        getEl("nuggiesTotal").textContent = nuggies + "g";
+        getEl("steakTotal").textContent = steak + "g";
+        getEl("waffleTotal").textContent = (quantities.waffle *2) + "g";
+        getEl("pancakeTotal").textContent = (quantities.pancake *3) + "g";
+
+        getEl("addEggs").disabled = eggProtein() <= 0;
+        getEl("addCharcuterie").disabled = charcuterieProtein() <= 0;
+        getEl("addSmoothie").disabled = smoothieProtein() <= 0;
+        getEl("addBalkan").disabled = false;
+        getEl("addTacos").disabled = quantities.taco <= 0;
+        getEl("addPizza").disabled = quantities.pizza <= 0;
+        getEl("addNuggies").disabled = quantities.nuggies <= 0;
+        getEl("addSteak").disabled = steak <= 0;
+        getEl("addWaffles").disabled = quantities.waffle <= 0;
+        getEl("addPancakes").disabled = quantities.pancake <= 0;
+      }
+
+      function setupEvents() {
+        document.querySelectorAll(".qty-btn").forEach(function (button) {
+          button.addEventListener("click", function () {
+            var type = button.getAttribute("data-qty");
+            var change = Number(button.getAttribute("data-change"));
+            quantities[type] = Math.max(0, quantities[type] + change);
+            renderBuilders();
+          });
+        });
+
+        ["eggCheddar", "eggRamen", "babybel", "meatStick", "nuts", "hemp", "pb", "beans", "oats"].forEach(function (id) {
+          getEl(id).addEventListener("change", renderBuilders);
+        });
+
+        getEl("steakPortion").addEventListener("change", renderBuilders);
+
+        getEl("addEggs").addEventListener("click", function () {
+          var details = [];
+          if (quantities.egg > 0) details.push(quantities.egg + " egg" + (quantities.egg === 1 ? "" : "s"));
+          if (getEl("eggCheddar").checked) details.push("cheddar");
+          if (getEl("eggRamen").checked) details.push("ramen");
+          addToPlate("Egg Builder", eggProtein(), details.join(" + "), "🥚");
+          quantities.egg = 0;
+          getEl("eggCheddar").checked = false;
+          getEl("eggRamen").checked = false;
+          renderBuilders();
+        });
+
+        getEl("addCharcuterie").addEventListener("click", function () {
+          var parts = [];
+          if (getEl("babybel").checked) parts.push("Babybel");
+          if (getEl("meatStick").checked) parts.push("meat stick");
+          if (getEl("nuts").checked) parts.push("nuts");
+          addToPlate("Charcuterie", charcuterieProtein(), parts.join(" + "), "🧀");
+          ["babybel", "meatStick", "nuts"].forEach(function (id) { getEl(id).checked = false; });
+          renderBuilders();
+        });
+
+        getEl("addSmoothie").addEventListener("click", function () {
+          var parts = [];
+          if (getEl("hemp").checked) parts.push("hemp");
+          if (getEl("pb").checked) parts.push("peanut butter");
+          if (getEl("beans").checked) parts.push("beans");
+          if (getEl("oats").checked) parts.push("oats");
+          addToPlate("Packed Smoothie", smoothieProtein(), parts.join(" + "), "🥤");
+          ["hemp", "pb", "beans", "oats"].forEach(function (id) { getEl(id).checked = false; });
+          renderBuilders();
+        });
+
+        getEl("addBalkan").addEventListener("click", function () {
+          addToPlate("Balkan Breakfast", balkanProtein(), quantities.balkan + " egg" + (quantities.balkan === 1 ? "" : "s"), "🍳");
+          quantities.balkan = 0;
+          renderBuilders();
+        });
+
+        getEl("addTacos").addEventListener("click", function () {
+          addToPlate("Tacos", quantities.taco * 12, quantities.taco + " taco" + (quantities.taco === 1 ? "" : "s"), "🌮");
+          quantities.taco = 0;
+          renderBuilders();
+        });
+
+        getEl("addPizza").addEventListener("click", function () {
+          addToPlate("Pizza", quantities.pizza * 11, quantities.pizza + " slice" + (quantities.pizza === 1 ? "" : "s"), "🍕");
+          quantities.pizza = 0;
+          renderBuilders();
+        });
+
+        getEl("addNuggies").addEventListener("click", function () {
+          addToPlate("Nuggies", Math.round(quantities.nuggies * 2.5), quantities.nuggies + " nuggy/nuggies", "🍗");
+          quantities.nuggies = 0;
+          renderBuilders();
+        });
+
+        getEl("addSteak").addEventListener("click", function () {
+          var select = getEl("steakPortion");
+          var text = select.options[select.selectedIndex].text.replace(/ — \d+g/, "");
+          addToPlate("Steak Parmesan Pasta", Number(select.value), text, "🥩");
+          select.value = "0";
+          renderBuilders();
+        });
+
+        getEl("addWaffles").addEventListener("click", function () {
+          addToPlate("Waffles", quantities.waffle * 2, quantities.waffle + " waffle" + (quantities.waffle === 1 ? "" : "s"), "🧇");
+          quantities.waffle = 0;
+          renderBuilders();
+        });
+
+        getEl("addPancakes").addEventListener("click", function () {
+          addToPlate("Pancakes", quantities.pancake * 3, quantities.pancake + " pancake" + (quantities.pancake === 1 ? "" : "s"), "🥞");
+          quantities.pancake = 0;
+          renderBuilders();
+        });
+
+        getEl("clearBtn").addEventListener("click", function () {
+          plate = [];
+          save();
+          renderPlate();
+        });
+
+        getEl("newDayBtn").addEventListener("click", function () {
+          plate = [];
+          save();
+          renderPlate();
+        });
+      }
+
+      load();
+      renderFoodLibrary();
+      setupEvents();
+      renderBuilders();
+      renderPlate();
+    });
+  </script>
+</body>
+</html>
